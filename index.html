@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Analisis Tiket ITCC - BPJS Ketenagakerjaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="text-slate-800 dark:text-slate-100">
+
+    <!-- Header & Dual Logo -->
+    <header class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-md border-b-4 border-blue-700 dark:border-sky-500 sticky top-0 z-50 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center space-x-4">
+                <div class="logo-pill transition-all">
+                    <img src="logo-bpjstk.png" alt="BPJS Ketenagakerjaan" class="h-10 md:h-12 object-contain">
+                </div>
+                <div class="border-l-2 border-blue-200 dark:border-slate-700 pl-4">
+                    <h1 class="text-lg md:text-xl font-extrabold text-blue-900 dark:text-sky-400">ITCC Monitoring & Ticket Analytics</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">BPJS Ketenagakerjaan — Otimon | Appman | Cloudera | Elastic</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <!-- Tombol Dark Mode -->
+                <button id="themeToggle" onclick="toggleDarkMode()" title="Ganti Tema"
+                    class="flex items-center space-x-1.5 bg-blue-50 hover:bg-blue-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-blue-800 dark:text-sky-300 border border-blue-200 dark:border-slate-600 text-xs font-semibold px-3 py-2 rounded-lg transition">
+                    <span id="themeIcon">🌙</span>
+                    <span id="themeText">Dark</span>
+                </button>
+                <div class="logo-pill transition-all">
+                    <img src="logo-cni.png" alt="Cyber Network Indonesia" class="h-10 md:h-12 object-contain">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6">
+        <!-- Filter Section -->
+        <div class="dashboard-card bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-blue-100 dark:border-slate-700 mb-6 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <label for="filterBulan" class="font-semibold text-sm text-blue-900 dark:text-sky-300">Filter Bulan:</label>
+                <select id="filterBulan" class="bg-white dark:bg-slate-900 border border-blue-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 dark:focus:ring-sky-500">
+                    <option value="Semua">Semua Bulan</option>
+                </select>
+            </div>
+            <button onclick="fetchData()" class="bg-blue-700 hover:bg-blue-800 dark:bg-sky-600 dark:hover:bg-sky-500 text-white font-medium text-sm px-4 py-1.5 rounded-lg shadow-sm transition">
+                Muat Ulang Data
+            </button>
+        </div>
+
+        <!-- Highlight: Aplikasi Paling Banyak Tiket -->
+        <div class="dashboard-card bg-gradient-to-r from-blue-900 via-blue-800 to-sky-700 dark:from-slate-800 dark:via-blue-950 dark:to-sky-900 text-white p-6 rounded-2xl shadow-lg border border-blue-700/30 dark:border-sky-500/30 mb-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <p class="text-blue-200 dark:text-sky-300 text-xs uppercase tracking-wider font-semibold">Aplikasi Dengan Tiket Terbanyak</p>
+                <h2 id="topAppTitle" class="text-2xl md:text-3xl font-extrabold mt-1">Memuat...</h2>
+                <p id="topAppDesc" class="text-sm text-blue-100 dark:text-slate-300 mt-1">-</p>
+            </div>
+            <div class="bg-white/15 backdrop-blur-sm border border-white/20 px-6 py-3 rounded-xl text-center">
+                <p class="text-xs text-blue-100 dark:text-sky-200 font-medium">Total Tiket Periode Ini</p>
+                <p id="totalTiket" class="text-3xl font-extrabold mt-0.5">0</p>
+            </div>
+        </div>
+
+        <!-- 4 Kartu Monitoring Aplikasi -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="dashboard-card bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-blue-100 dark:border-slate-700 border-t-4 border-t-sky-500">
+                <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Otimon</p>
+                <div class="flex items-end justify-between mt-2">
+                    <h3 id="countOtimon" class="text-3xl font-extrabold text-sky-600 dark:text-sky-400">0</h3>
+                    <span id="pctOtimon" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300">0%</span>
+                </div>
+            </div>
+            <div class="dashboard-card bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-blue-100 dark:border-slate-700 border-t-4 border-t-emerald-500">
+                <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Appman</p>
+                <div class="flex items-end justify-between mt-2">
+                    <h3 id="countAppman" class="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">0</h3>
+                    <span id="pctAppman" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">0%</span>
+                </div>
+            </div>
+            <div class="dashboard-card bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-blue-100 dark:border-slate-700 border-t-4 border-t-amber-500">
+                <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Cloudera</p>
+                <div class="flex items-end justify-between mt-2">
+                    <h3 id="countCloudera" class="text-3xl font-extrabold text-amber-600 dark:text-amber-400">0</h3>
+                    <span id="pctCloudera" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">0%</span>
+                </div>
+            </div>
+            <div class="dashboard-card bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-blue-100 dark:border-slate-700 border-t-4 border-t-purple-500">
+                <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Elastic</p>
+                <div class="flex items-end justify-between mt-2">
+                    <h3 id="countElastic" class="text-3xl font-extrabold text-purple-600 dark:text-purple-400">0</h3>
+                    <span id="pctElastic" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">0%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grafik Tren Bulanan (Full Width) -->
+        <div class="dashboard-card bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-blue-100 dark:border-slate-700 mb-6">
+            <div class="flex flex-wrap justify-between items-center mb-4">
+                <div>
+                    <h3 class="font-bold text-blue-950 dark:text-sky-300">Tren & Kisaran Tiket Per Bulan (4 Aplikasi)</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Memantau fluktuasi tiket Otimon, Appman, Cloudera, dan Elastic setiap bulannya</p>
+                </div>
+            </div>
+            <canvas id="monthlyTrendChart" height="90"></canvas>
+        </div>
+
+        <!-- Grid Grafik Perbandingan & Tim Eskalasi -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <div class="dashboard-card bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-blue-100 dark:border-slate-700">
+                <h3 class="font-bold text-blue-950 dark:text-sky-300 mb-4">Porsi Tiket per Aplikasi</h3>
+                <canvas id="appShareChart" height="200"></canvas>
+            </div>
+            <div class="dashboard-card bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-blue-100 dark:border-slate-700">
+                <h3 class="font-bold text-blue-950 dark:text-sky-300 mb-4">Distribusi Tiket per Tim Eskalasi</h3>
+                <canvas id="teamChart" height="200"></canvas>
+            </div>
+        </div>
+
+        <!-- Ringkasan Kisaran (Min / Rata-rata / Max per Bulan) -->
+        <div class="dashboard-card bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-blue-100 dark:border-slate-700 overflow-hidden mb-6">
+            <div class="px-5 py-4 border-b border-blue-100 dark:border-slate-700 bg-blue-50/50 dark:bg-slate-800/80">
+                <h3 class="font-bold text-blue-950 dark:text-sky-300">Statistik Kisaran Tiket per Bulan</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-blue-50 dark:bg-slate-900/60 text-blue-900 dark:text-slate-300 border-b border-blue-100 dark:border-slate-700">
+                            <th class="p-3.5">Aplikasi</th>
+                            <th class="p-3.5">Total Keseluruhan</th>
+                            <th class="p-3.5">Rata-rata / Bulan</th>
+                            <th class="p-3.5">Terendah (Min/Bln)</th>
+                            <th class="p-3.5">Tertinggi (Max/Bln)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="statsBody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tabel Rekap Tiket -->
+        <div class="dashboard-card bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-blue-100 dark:border-slate-700 overflow-hidden">
+            <div class="px-5 py-4 border-b border-blue-100 dark:border-slate-700 bg-blue-50/50 dark:bg-slate-800/80">
+                <h3 class="font-bold text-blue-950 dark:text-sky-300">Detail Rekap Tiket</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-blue-50 dark:bg-slate-900/60 text-blue-900 dark:text-slate-300 border-b border-blue-100 dark:border-slate-700">
+                            <th class="p-3.5">ID Tiket</th>
+                            <th class="p-3.5">Tanggal</th>
+                            <th class="p-3.5">Bulan</th>
+                            <th class="p-3.5">Aplikasi</th>
+                            <th class="p-3.5">Tim Eskalasi</th>
+                            <th class="p-3.5">Status</th>
+                            <th class="p-3.5">Durasi (Mnt)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-100 dark:divide-slate-700">
+                        <tr><td colspan="7" class="p-4 text-center text-slate-400">Memuat data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
