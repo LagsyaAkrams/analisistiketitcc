@@ -1,4 +1,3 @@
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwDlHdvMRXT7fiQqVbGLJE6jdRqe4fRvytwAszR4AwF4nZGXmT-o2ecXDlXzSaYHZFj/exec';
 const APPS = ['Otimon', 'Appman', 'Cloudera', 'Elastic'];
 const APP_COLORS = {
     'Otimon': '#0ea5e9',
@@ -34,7 +33,6 @@ function toggleDarkMode() {
     document.getElementById('themeIcon').innerText = isDark ? '☀️' : '🌙';
     document.getElementById('themeText').innerText = isDark ? 'Light' : 'Dark';
 
-    // Render ulang grafik agar warna label & grid menyesuaikan tema
     if (allData.length > 0) {
         renderDashboard();
     }
@@ -48,7 +46,7 @@ function getChartColors() {
     };
 }
 
-// ===== Data & Dashboard Functions =====
+// ===== Helpers =====
 function normalizeApp(name) {
     const lower = String(name || '').toLowerCase();
     if (lower.includes('otimon')) return 'Otimon';
@@ -58,24 +56,82 @@ function normalizeApp(name) {
     return 'Lainnya';
 }
 
-async function fetchData() {
-    const tableBody = document.getElementById('tableBody');
-    tableBody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">Mengambil data dari Google Sheets...</td></tr>';
-
-    try {
-        const response = await fetch(SCRIPT_URL);
-        allData = await response.json();
-        populateMonthFilter(allData);
-        renderDashboard();
-    } catch (error) {
-        console.error('Error:', error);
-        tableBody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-red-500">Gagal memuat data. Pastikan URL Apps Script sudah benar dan di-deploy sebagai Anyone.</td></tr>';
+function formatTanggal(val) {
+    if (!val) return '-';
+    if (typeof val === 'number') {
+        const utcDays = Math.floor(val - 25569);
+        const dateInfo = new Date(utcDays * 86400 * 1000);
+        return dateInfo.toLocaleDateString('id-ID');
     }
+    const parsed = new Date(val);
+    return isNaN(parsed) ? String(val) : parsed.toLocaleDateString('id-ID');
 }
+
+// ===== Reset Data =====
+function resetData() {
+    allData = [];
+    document.getElementById('uploadFile').value = '';
+    document.getElementById('uploadStatus').innerText = 'Silakan upload file rekap tiket (.xlsx, .xls, atau .csv) untuk mulai analisis.';
+    document.getElementById('filterBulan').innerHTML = '<option value="Semua">Semua Bulan</option>';
+    document.getElementById('totalTiket').innerText = '0';
+    document.getElementById('topAppTitle').innerText = 'Belum ada data';
+    document.getElementById('topAppDesc').innerText = 'Upload file rekap tiket untuk melihat hasil analisis.';
+    APPS.forEach(app => {
+        document.getElementById(`count${app}`).innerText = '0';
+        document.getElementById(`pct${app}`).innerText = '0%';
+    });
+    document.getElementById('statsBody').innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada data.</td></tr>';
+    document.getElementById('tableBody').innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">Silakan upload file Excel atau CSV terlebih dahulu.</td></tr>';
+
+    if (monthlyTrendInstance) monthlyTrendInstance.destroy();
+    if (appShareInstance) appShareInstance.destroy();
+    if (teamChartInstance) teamChartInstance.destroy();
+}
+
+// ===== Upload File Excel / CSV =====
+document.getElementById('uploadFile').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const statusEl = document.getElementById('uploadStatus');
+    statusEl.innerText = `Memproses "${file.name}"...`;
+
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+        try {
+            const data = new Uint8Array(evt.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+            if (jsonRows.length === 0) {
+                statusEl.innerText = 'File kosong atau format tidak terbaca.';
+                return;
+            }
+
+            allData = jsonRows.map(row => ({
+                'ID Tiket': row['ID Tiket'] || row['No Tiket'] || row['Ticket ID'] || '-',
+                'Tanggal': row['Tanggal'] || row['Date'] || row['Created Date'] || '',
+                'Bulan': row['Bulan'] || row['Month'] || 'Tidak Diketahui',
+                'Kategori / Sistem': row['Kategori / Sistem'] || row['Aplikasi'] || row['Sistem'] || row['Category'] || '',
+                'Tim Eskalasi': row['Tim Eskalasi'] || row['Team'] || row['Eskalasi'] || 'Lainnya',
+                'Status': row['Status'] || 'Open',
+                'Durasi (Menit)': row['Durasi (Menit)'] || row['Durasi'] || row['MTTR'] || 0
+            }));
+
+            populateMonthFilter(allData);
+            renderDashboard();
+            statusEl.innerText = `✅ Berhasil memuat ${allData.length} baris dari "${file.name}"`;
+        } catch (err) {
+            console.error(err);
+            statusEl.innerText = '❌ Gagal membaca file. Pastikan formatnya .xlsx, .xls, atau .csv';
+        }
+    };
+    reader.readAsArrayBuffer(file);
+});
 
 function populateMonthFilter(data) {
     const select = document.getElementById('filterBulan');
-    const currentVal = select.value;
     const months = [...new Set(data.map(d => d['Bulan']).filter(Boolean))];
     
     select.innerHTML = '<option value="Semua">Semua Bulan</option>';
@@ -85,10 +141,12 @@ function populateMonthFilter(data) {
         opt.textContent = m;
         select.appendChild(opt);
     });
-    if (months.includes(currentVal)) select.value = currentVal;
 }
 
+// ===== Render Dashboard =====
 function renderDashboard() {
+    if (allData.length === 0) return;
+
     const selectedMonth = document.getElementById('filterBulan').value;
     const filteredData = selectedMonth === 'Semua' 
         ? allData 
@@ -137,7 +195,7 @@ function renderDashboard() {
         rowsHtml += `
             <tr class="hover:bg-blue-50/50 dark:hover:bg-slate-700/50">
                 <td class="p-3.5 font-semibold text-blue-700 dark:text-sky-400">${item['ID Tiket'] || '-'}</td>
-                <td class="p-3.5">${item['Tanggal'] ? new Date(item['Tanggal']).toLocaleDateString('id-ID') : '-'}</td>
+                <td class="p-3.5">${formatTanggal(item['Tanggal'])}</td>
                 <td class="p-3.5">${item['Bulan'] || '-'}</td>
                 <td class="p-3.5 font-semibold">${normalizeApp(item['Kategori / Sistem'])}</td>
                 <td class="p-3.5">${item['Tim Eskalasi'] || '-'}</td>
@@ -281,7 +339,4 @@ function renderSideCharts(appCounts, teamCounts) {
 }
 
 document.getElementById('filterBulan').addEventListener('change', renderDashboard);
-window.onload = () => {
-    applySavedTheme();
-    fetchData();
-};
+window.onload = applySavedTheme;
