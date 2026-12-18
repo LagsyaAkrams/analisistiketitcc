@@ -1,0 +1,80 @@
+/* ===== Font & Base Setup ===== */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --bpjs-blue-dark: #0b3b75;
+    --bpjs-blue-main: #1d4ed8;
+    --bpjs-blue-light: #e0f2fe;
+    --bg-light: #f1f5f9;
+    --card-light: #ffffff;
+    --text-light: #1e293b;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background: linear-gradient(180deg, #eff6ff 0%, #f1f5f9 100%);
+    min-height: 100vh;
+    transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* ===== Dark Mode Background & Colors ===== */
+html.dark body {
+    background: linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+    color: #e2e8f0;
+}
+
+/* ===== Card Hover & Shadow Effects ===== */
+.dashboard-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.dashboard-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px -5px rgba(29, 78, 216, 0.12), 0 8px 10px -6px rgba(29, 78, 216, 0.08);
+}
+
+html.dark .dashboard-card:hover {
+    box-shadow: 0 10px 25px -5px rgba(56, 189, 248, 0.15), 0 8px 10px -6px rgba(15, 23, 42, 0.5);
+}
+
+/* ===== Logo Background di Dark Mode biar tetap jelas ===== */
+html.dark .logo-pill {
+    background-color: #ffffff;
+    padding: 4px 10px;
+    border-radius: 8px;
+}
+
+/* ===== Custom Scrollbar ===== */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #e2e8f0;
+}
+
+html.dark ::-webkit-scrollbar-track {
+    background: #1e293b;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #60a5fa;
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #2563eb;
+}
+
+/* ===== Table Sticky Header & Hover ===== */
+table thead th {
+    font-weight: 600;
+    letter-spacing: 0.025em;
+    text-transform: uppercase;
+    font-size: 0.72rem;
+}
+
+table tbody tr {
+    transition: background-color 0.15s ease;
+}
